@@ -28,6 +28,11 @@ import 'package:uuid/uuid.dart';
 
 import 'features/age_gate/age_restriction_page.dart';
 import 'features/age_gate/age_signal_provider.dart';
+import 'features/companion_workspace/companion_workspace_config.dart';
+import 'features/companion_workspace/companion_workspace_settings_section.dart';
+import 'features/companion_workspace/companion_workspace_shake.dart';
+import 'features/companion_workspace/companion_workspace_shell.dart';
+import 'features/companion_workspace/companion_workspace_state.dart';
 import 'features/channels/channel.dart';
 import 'features/channels/channel_management_provider.dart';
 import 'features/channels/channels_provider.dart';
@@ -371,6 +376,7 @@ class App extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     useOrphanedKeyboardGuard();
+    useCompanionWorkspaceBackHandler(ref);
     final ageSignalState = ref.watch(ageSignalProvider);
     ref.listen(ageSignalProvider, (_, next) {
       if (next == AgeSignalState.restricted) {
@@ -399,6 +405,8 @@ class App extends HookConsumerWidget {
     );
     final authState = ref.watch(authProvider);
     final pairedCommunity = ref.watch(pairedCommunityLandingProvider);
+    final companionConfig = ref.watch(companionWorkspaceConfigProvider);
+    final popupObserver = useMemoized(PopupRouteCountObserver.new);
 
     useEffect(() {
       // A launch with no scene still draws a first frame, but has nothing to
@@ -534,6 +542,14 @@ class App extends HookConsumerWidget {
                 presenceSettingsPageBuilder: (_) =>
                     const _SettingsPageContent(openPresence: true),
                 communityInvitePageBuilder: (_) => const CommunityInvitePage(),
+                companionWorkspaceAction: companionConfig.isEnabled
+                    ? (
+                        label: companionConfig.name,
+                        onPressed: () => ref
+                            .read(companionWorkspaceControllerProvider.notifier)
+                            .openCompanion(),
+                      )
+                    : null,
               ),
             ),
           ),
@@ -572,7 +588,7 @@ class App extends HookConsumerWidget {
 
     return MaterialApp(
       navigatorKey: _mobileRootNavigatorKey,
-      navigatorObservers: [appRouteObserver, screenObserver],
+      navigatorObservers: [appRouteObserver, screenObserver, popupObserver],
       title: 'Buzz',
       debugShowCheckedModeBanner: false,
       theme: lightTheme,
@@ -595,8 +611,16 @@ class App extends HookConsumerWidget {
                         excluding: pairedCommunity != null,
                         child: AbsorbPointer(
                           absorbing: pairedCommunity != null,
-                          child: ProfileWorkspace(
-                            child: child ?? const SizedBox.shrink(),
+                          child: CompanionWorkspaceShell(
+                            authenticated:
+                                authState.value?.status ==
+                                AuthStatus.authenticated,
+                            ageRestricted: restricted,
+                            buzzNavigatorKey: _mobileRootNavigatorKey,
+                            buzzPopupObserver: popupObserver,
+                            child: ProfileWorkspace(
+                              child: child ?? const SizedBox.shrink(),
+                            ),
                           ),
                         ),
                       ),
@@ -647,6 +671,10 @@ class _SettingsPageContent extends ConsumerWidget {
       onEditProfileDescription: showProfileDescriptionEditor,
       identityRecoveryPageBuilder: (_) =>
           const PairingPage(addingCommunity: true, identityRecoveryOnly: true),
+      workspaceSectionBuilder:
+          ref.watch(companionWorkspaceConfigProvider).isEnabled
+          ? (_) => const CompanionWorkspaceSettingsSection()
+          : null,
     );
   }
 }

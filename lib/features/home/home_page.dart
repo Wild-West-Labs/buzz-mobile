@@ -104,12 +104,14 @@ class HomePage extends StatelessWidget {
     this.communityInvitePageBuilder,
     this.mePageBuilder,
     this.backgroundHost,
+    this.companionWorkspaceAction,
     super.key,
   });
 
   final WidgetBuilder settingsPageBuilder;
   final WidgetBuilder? presenceSettingsPageBuilder;
   final ValueChanged<BuildContext> onAgents;
+  final ({String label, VoidCallback onPressed})? companionWorkspaceAction;
 
   /// Builds the Agents tab with the shared header's [leading] and [actions],
   /// scrolling to its top when [reselected] fires, while [shown] says whether
@@ -508,32 +510,21 @@ class HomePage extends StatelessWidget {
           )
         : null;
     List<({String label, String symbol, VoidCallback onPressed})>
-    communityActions(VoidCallback openSwitcher) => [
-      // The internal Android picker lists saved organization identities only.
-      if (expressiveAndroid || !OrganizationEnvironment.enabled)
-        (
-          label: 'Switch community',
-          symbol: 'arrow.left.arrow.right',
-          onPressed: () {
-            if (mayDisturb(const _SwitchCommunity())) openSwitcher();
-          },
-        ),
-      if (!expressiveAndroid && inviteAction != null) inviteAction,
-      (
-        label: 'Agents',
-        symbol: 'agent',
-        onPressed: () => searchTab || tabless || agentsTabBuilder == null
-            ? openAgentsPage()
-            : trySelectTabLater.value(MobileTab.agents),
-      ),
-      if (expressiveAndroid && inviteAction != null) inviteAction,
-      ..._extensionMenuActions(
-        extensionDestinations,
-        (it) => cover(() => unawaited(openExtensionDestination(context, it))),
-      ),
-      if (!showProfile && !androidRail)
-        (label: 'Settings', symbol: 'gearshape', onPressed: openSettings),
-    ];
+    communityActions(VoidCallback openSwitcher) => _buildCommunityActions(
+      openSwitcher: openSwitcher,
+      maySwitchCommunity: () => mayDisturb(const _SwitchCommunity()),
+      inviteAction: inviteAction,
+      openAgents: () => searchTab || tabless || agentsTabBuilder == null
+          ? openAgentsPage()
+          : trySelectTabLater.value(MobileTab.agents),
+      extensionDestinations: extensionDestinations,
+      openExtension: (it) =>
+          cover(() => unawaited(openExtensionDestination(context, it))),
+      companionWorkspaceAction: companionWorkspaceAction,
+      cover: cover,
+      includeSettings: !showProfile && !androidRail,
+      openSettings: openSettings,
+    );
     final creationActions = _creationActions(
       newChat: covering(newChat.value),
       newChannel: covering(newChannel.value),
@@ -703,6 +694,7 @@ class HomePage extends StatelessWidget {
       androidRail,
       hasUnreadInbox,
       extensionDestinations,
+      companionWorkspaceAction?.label,
       reducedMotion,
       Theme.of(context),
       newChat.value,
@@ -729,6 +721,7 @@ class HomePage extends StatelessWidget {
       tabless,
       hasUnreadInbox,
       extensionDestinations,
+      companionWorkspaceAction?.label,
       reducedMotion,
       Theme.of(context),
       mobileTabBarTop(context),

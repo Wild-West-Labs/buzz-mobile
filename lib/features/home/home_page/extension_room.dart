@@ -56,3 +56,51 @@ _extensionMenuActions(
       onPressed: () => open(destination),
     ),
 ];
+
+/// Optional entry in the community menu for a build-configured companion
+/// workspace, gated through [cover] like other covering routes.
+List<({String label, String symbol, VoidCallback onPressed})>
+_companionWorkspaceMenuActions(
+  ({String label, VoidCallback onPressed})? action,
+  void Function(VoidCallback) cover,
+) => action == null
+    ? const []
+    : [
+        (
+          label: action.label,
+          symbol: 'workspace',
+          onPressed: () => cover(action.onPressed),
+        ),
+      ];
+
+List<({String label, String symbol, VoidCallback onPressed})>
+_buildCommunityActions({
+  required VoidCallback openSwitcher,
+  required bool Function() maySwitchCommunity,
+  required ({String label, String symbol, VoidCallback onPressed})?
+  inviteAction,
+  required VoidCallback openAgents,
+  required List<HostedExtensionDestination> extensionDestinations,
+  required void Function(HostedExtensionDestination) openExtension,
+  required ({String label, VoidCallback onPressed})? companionWorkspaceAction,
+  required void Function(VoidCallback) cover,
+  required bool includeSettings,
+  required VoidCallback openSettings,
+}) => [
+  // The internal Android picker lists saved organization identities only.
+  if (expressiveAndroid || !OrganizationEnvironment.enabled)
+    (
+      label: 'Switch community',
+      symbol: 'arrow.left.arrow.right',
+      onPressed: () {
+        if (maySwitchCommunity()) openSwitcher();
+      },
+    ),
+  if (!expressiveAndroid && inviteAction != null) inviteAction,
+  (label: 'Agents', symbol: 'agent', onPressed: openAgents),
+  if (expressiveAndroid && inviteAction != null) inviteAction,
+  ..._extensionMenuActions(extensionDestinations, openExtension),
+  ..._companionWorkspaceMenuActions(companionWorkspaceAction, cover),
+  if (includeSettings)
+    (label: 'Settings', symbol: 'gearshape', onPressed: openSettings),
+];

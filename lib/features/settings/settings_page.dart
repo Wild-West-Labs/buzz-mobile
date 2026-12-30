@@ -71,6 +71,7 @@ class SettingsPage extends HookConsumerWidget {
     this.onSetStatus,
     this.onEditDisplayName,
     this.onEditProfileDescription,
+    this.workspaceSectionBuilder,
   });
 
   /// Header widget displayed at the top of settings.
@@ -90,6 +91,9 @@ class SettingsPage extends HookConsumerWidget {
 
   /// Opens the profile-description editor from the settings section.
   final Future<void> Function(BuildContext context)? onEditProfileDescription;
+
+  /// Optional section for a build-configured companion workspace.
+  final WidgetBuilder? workspaceSectionBuilder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -156,6 +160,8 @@ class SettingsPage extends HookConsumerWidget {
           _NotificationsSection(onSaveFailed: showNotificationError),
         ),
       ('Chats', BuzzIcons.messageCircle, const _ChatSettings()),
+      if (workspaceSectionBuilder case final buildWorkspace?)
+        ('Workspace', BuzzIcons.workspace, buildWorkspace(context)),
       if (hasKey || HostedEnvironment.enabled)
         (
           'Identity',
