@@ -11,20 +11,31 @@ enum CompanionWorkspaceMode {
 
   /// Runs the built-in offline fixture workspace with no network access.
   fixture,
+
+  /// Hosts a build-linked native platform workspace via a platform view bridge.
+  native,
 }
+
+/// Default iOS platform view identifier for a linked native companion workspace.
+const defaultNativeCompanionWorkspaceViewType =
+    'buzz/native_companion_workspace';
 
 /// Build-time configuration for an optional companion workspace hosted
 /// alongside Buzz in the same Flutter app.
 ///
 /// Configured with `--dart-define`:
-/// - `BUZZ_COMPANION_WORKSPACE_MODE`: `live` or `fixture` (optional; defaults
-///   to `live` when `BUZZ_COMPANION_WORKSPACE_URL` is valid, else `disabled`).
+/// - `BUZZ_COMPANION_WORKSPACE_MODE`: `live`, `fixture`, or `native` (optional;
+///   defaults to `live` when `BUZZ_COMPANION_WORKSPACE_URL` is valid, else
+///   `disabled`).
 /// - `BUZZ_COMPANION_WORKSPACE_NAME`: visible label (defaults to `Workspace`).
 /// - `BUZZ_COMPANION_WORKSPACE_URL`: HTTPS web workspace URL (or
 ///   `http://localhost` / `http://127.0.0.1` in debug builds).
 /// - `BUZZ_COMPANION_WORKSPACE_ALLOWED_HOSTS`: optional comma-separated DNS
 ///   domains (for example SSO identity providers) allowed to load inside the
 ///   embedded web view alongside the workspace's own host.
+/// - `BUZZ_COMPANION_WORKSPACE_NATIVE_VIEW_TYPE`: optional platform view type
+///   identifier for `native` mode (defaults to
+///   `buzz/native_companion_workspace`).
 @immutable
 class CompanionWorkspaceConfig {
   const CompanionWorkspaceConfig({
@@ -32,6 +43,7 @@ class CompanionWorkspaceConfig {
     required this.name,
     this.initialUri,
     this.allowedHosts = const [],
+    this.nativeViewType = defaultNativeCompanionWorkspaceViewType,
   });
 
   /// A disabled configuration that adds no workspace UI or shake listener.
@@ -50,6 +62,9 @@ class CompanionWorkspaceConfig {
   static const _rawAllowedHosts = String.fromEnvironment(
     'BUZZ_COMPANION_WORKSPACE_ALLOWED_HOSTS',
   );
+  static const _rawNativeViewType = String.fromEnvironment(
+    'BUZZ_COMPANION_WORKSPACE_NATIVE_VIEW_TYPE',
+  );
 
   /// Resolves the active build's compile-time configuration.
   factory CompanionWorkspaceConfig.fromEnvironment() =>
@@ -58,6 +73,7 @@ class CompanionWorkspaceConfig {
         name: _rawName,
         url: _rawUrl,
         allowedHosts: _rawAllowedHosts,
+        nativeViewType: _rawNativeViewType,
         allowInsecureLocalhost: kDebugMode,
       );
 
@@ -67,6 +83,7 @@ class CompanionWorkspaceConfig {
     String name = '',
     String url = '',
     String allowedHosts = '',
+    String nativeViewType = '',
     bool allowInsecureLocalhost = false,
   }) {
     final normalizedMode = mode.trim().toLowerCase();
@@ -77,6 +94,7 @@ class CompanionWorkspaceConfig {
       allowInsecureLocalhost: allowInsecureLocalhost,
     );
     final hosts = parseAllowedHosts(allowedHosts);
+    final resolvedNativeViewType = parseNativeViewType(nativeViewType);
 
     if (normalizedMode == 'fixture') {
       return CompanionWorkspaceConfig(
@@ -84,6 +102,16 @@ class CompanionWorkspaceConfig {
         name: label,
         initialUri: parsedUri,
         allowedHosts: hosts,
+        nativeViewType: resolvedNativeViewType,
+      );
+    }
+    if (normalizedMode == 'native') {
+      return CompanionWorkspaceConfig(
+        mode: CompanionWorkspaceMode.native,
+        name: label,
+        initialUri: parsedUri,
+        allowedHosts: hosts,
+        nativeViewType: resolvedNativeViewType,
       );
     }
     if (normalizedMode == 'disabled' || normalizedMode == 'off') {
@@ -96,6 +124,7 @@ class CompanionWorkspaceConfig {
         name: label,
         initialUri: parsedUri,
         allowedHosts: hosts,
+        nativeViewType: resolvedNativeViewType,
       );
     }
     return CompanionWorkspaceConfig.disabled;
@@ -105,16 +134,19 @@ class CompanionWorkspaceConfig {
   final String name;
   final Uri? initialUri;
   final List<String> allowedHosts;
+  final String nativeViewType;
 
   bool get isEnabled => mode != CompanionWorkspaceMode.disabled;
   bool get isFixture => mode == CompanionWorkspaceMode.fixture;
   bool get isLive => mode == CompanionWorkspaceMode.live && initialUri != null;
+  bool get isNative => mode == CompanionWorkspaceMode.native;
 
   /// Human-readable subtitle for Settings and workspace info panels.
   String get summaryLabel => switch (mode) {
     CompanionWorkspaceMode.disabled => 'Disabled',
     CompanionWorkspaceMode.fixture => 'Offline fixture',
     CompanionWorkspaceMode.live => initialUri?.host ?? 'Configured web app',
+    CompanionWorkspaceMode.native => 'Native workspace',
   };
 
   /// Whether [uri] may navigate inside the embedded companion web view.
@@ -181,11 +213,25 @@ class CompanionWorkspaceConfig {
     return false;
   }
 
+  /// Validates a platform view type identifier, falling back to the default
+  /// generic view type when blank or invalid.
+  static String parseNativeViewType(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || !_validNativeViewType.hasMatch(trimmed)) {
+      return defaultNativeCompanionWorkspaceViewType;
+    }
+    return trimmed;
+  }
+
   static bool _isLoopbackHost(String host) =>
       host == 'localhost' || host == '127.0.0.1' || host == '::1';
 
   static final _validDnsHost = RegExp(
     r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$',
+  );
+
+  static final _validNativeViewType = RegExp(
+    r'^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$',
   );
 
   @override
@@ -195,11 +241,17 @@ class CompanionWorkspaceConfig {
           other.mode == mode &&
           other.name == name &&
           other.initialUri == initialUri &&
+          other.nativeViewType == nativeViewType &&
           listEquals(other.allowedHosts, allowedHosts);
 
   @override
-  int get hashCode =>
-      Object.hash(mode, name, initialUri, Object.hashAll(allowedHosts));
+  int get hashCode => Object.hash(
+    mode,
+    name,
+    initialUri,
+    nativeViewType,
+    Object.hashAll(allowedHosts),
+  );
 }
 
 /// Active build's companion workspace configuration. Tests may override this.

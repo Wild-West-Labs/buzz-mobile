@@ -14,6 +14,7 @@ import '../../shared/widgets/adaptive_conversation_pane.dart';
 import '../../shared/widgets/covered_route_keyboard_insets.dart';
 import '../../shared/widgets/reduce_motion.dart';
 import 'companion_workspace_config.dart';
+import 'companion_workspace_native_view.dart';
 import 'companion_workspace_page.dart';
 import 'companion_workspace_shake.dart';
 import 'companion_workspace_state.dart';
@@ -101,6 +102,9 @@ class CompanionWorkspaceShell extends HookConsumerWidget {
       ),
     );
     final shakeSource = ref.watch(companionWorkspaceShakeSourceProvider);
+    final nativeBridge = config.isNative
+        ? ref.watch(companionWorkspaceNativeBridgeProvider)
+        : null;
     final companionNavigatorKey = useMemoized(GlobalKey<NavigatorState>.new);
     final companionPopupObserver = useMemoized(PopupRouteCountObserver.new);
     final webControls = useMemoized(CompanionWorkspaceWebControls.new);
@@ -115,10 +119,23 @@ class CompanionWorkspaceShell extends HookConsumerWidget {
           ref
               .read(companionWorkspaceControllerProvider.notifier)
               .resetForSessionChange();
+          if (nativeBridge != null) {
+            unawaited(nativeBridge.resetSession());
+          }
         });
       }
       return null;
-    }, [authenticated, ageRestricted]);
+    }, [authenticated, ageRestricted, nativeBridge]);
+
+    // Allow a linked native companion workspace to trigger a return to Buzz.
+    useEffect(() {
+      if (nativeBridge == null) return null;
+      final sub = nativeBridge.returnToBuzzRequests.listen((_) {
+        if (!context.mounted) return;
+        ref.read(companionWorkspaceControllerProvider.notifier).returnToBuzz();
+      });
+      return sub.cancel;
+    }, [nativeBridge]);
 
     // Sync native shake sensor registration with the effective enabled state.
     final shouldListenForShakes =
@@ -239,6 +256,14 @@ class CompanionWorkspaceShell extends HookConsumerWidget {
 
     final reducedMotion = reduceMotionOf(context);
     final showCompanion = isCompanionActive && authenticated && !ageRestricted;
+
+    // Inform the linked native companion workspace host when it enters or
+    // leaves the foreground so it can preserve state across offstage swaps.
+    useEffect(() {
+      if (nativeBridge == null || !hasMountedCompanion) return null;
+      unawaited(nativeBridge.setVisible(showCompanion));
+      return null;
+    }, [nativeBridge, hasMountedCompanion, showCompanion]);
 
     return Stack(
       fit: StackFit.expand,

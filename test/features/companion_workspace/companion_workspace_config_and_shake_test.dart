@@ -30,6 +30,38 @@ void main() {
       expect(customName.name, 'Ops Console');
     });
 
+    test('parses native mode and validates platform view identifiers', () {
+      final defaultNative = CompanionWorkspaceConfig.fromValues(
+        mode: 'native',
+        name: 'Field App',
+      );
+      expect(defaultNative.mode, CompanionWorkspaceMode.native);
+      expect(defaultNative.isNative, isTrue);
+      expect(defaultNative.isEnabled, isTrue);
+      expect(defaultNative.name, 'Field App');
+      expect(
+        defaultNative.nativeViewType,
+        defaultNativeCompanionWorkspaceViewType,
+      );
+      expect(defaultNative.summaryLabel, 'Native workspace');
+
+      final customViewType = CompanionWorkspaceConfig.fromValues(
+        mode: 'native',
+        name: 'Field App',
+        nativeViewType: 'example.org/custom_workspace-v1',
+      );
+      expect(customViewType.nativeViewType, 'example.org/custom_workspace-v1');
+
+      final invalidViewType = CompanionWorkspaceConfig.fromValues(
+        mode: 'native',
+        nativeViewType: 'invalid view type!!',
+      );
+      expect(
+        invalidViewType.nativeViewType,
+        defaultNativeCompanionWorkspaceViewType,
+      );
+    });
+
     test(
       'enforces HTTPS in release and allows localhost HTTP only in debug',
       () {

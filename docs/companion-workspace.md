@@ -15,10 +15,11 @@ Pass build-time `--dart-define` values (or `--dart-define-from-file`):
 
 | Define | Purpose |
 | --- | --- |
-| `BUZZ_COMPANION_WORKSPACE_MODE` | `live` (default when URL is set) or `fixture` (built-in offline workspace) |
+| `BUZZ_COMPANION_WORKSPACE_MODE` | `live` (default when URL is set), `fixture` (built-in offline workspace), or `native` (optional build-linked native platform workspace) |
 | `BUZZ_COMPANION_WORKSPACE_NAME` | Visible workspace label (defaults to `Workspace`) |
 | `BUZZ_COMPANION_WORKSPACE_URL` | HTTPS origin/URL for the live web workspace (`http://localhost` / `http://127.0.0.1` permitted in debug builds) |
 | `BUZZ_COMPANION_WORKSPACE_ALLOWED_HOSTS` | Optional comma-separated DNS domains (for example SSO identity providers) allowed inside the embedded WebView alongside the workspace host |
+| `BUZZ_COMPANION_WORKSPACE_NATIVE_VIEW_TYPE` | Optional platform view identifier for `native` mode (defaults to `buzz/native_companion_workspace`) |
 
 ### Offline fixture mode (no server required)
 
@@ -42,6 +43,26 @@ The embedded WebView (`WKWebView` on iOS, `android.webkit.WebView` on Android)
 keeps persistent web cookies so existing web sign-in flows stay signed in
 across workspace swaps. Links to hosts outside the configured workspace origin
 and `BUZZ_COMPANION_WORKSPACE_ALLOWED_HOSTS` open in the system browser.
+
+### Native platform workspace mode (optional build-time host)
+
+```bash
+flutter run \
+  --dart-define=BUZZ_COMPANION_WORKSPACE_MODE=native \
+  --dart-define=BUZZ_COMPANION_WORKSPACE_NAME="Ops Workspace"
+```
+
+On iOS, `NativeCompanionWorkspaceHost` registers the
+`buzz/native_companion_workspace` Flutter platform view and lifecycle channel.
+Distributors can optionally link a local Swift package exposing module
+`CompanionWorkspaceNativePlugin` with a `@MainActor` type
+`CompanionWorkspaceNativeHost` (`makeViewController`, `setVisible`,
+`resetSession`). The container attaches the hosted `UIViewController` (for
+example a SwiftUI `UIHostingController`) as a proper child view controller and
+preserves the instance across offstage swaps until Buzz resets the session on
+sign-out or age restriction. When no provider package is linked, Buzz Mobile
+builds cleanly with zero external dependencies and displays a generic fallback
+message if `native` mode is enabled.
 
 ## Workspace switching and state preservation
 

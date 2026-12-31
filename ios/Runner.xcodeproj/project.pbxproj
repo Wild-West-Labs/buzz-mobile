@@ -17,6 +17,8 @@
 		BC0010000000000000000003 /* BrowserAuthBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0010000000000000000004 /* BrowserAuthBridgeTests.swift */; };
 		BC0010000000000000000001 /* BuzzBrowserAuthBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0010000000000000000002 /* BuzzBrowserAuthBridge.swift */; };
 		DAAC00000000000000000005 /* HomeScreenShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAAC00000000000000000006 /* HomeScreenShortcutsTests.swift */; };
+		DAA010150000000000000001 /* NativeCompanionWorkspaceHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA010150000000000000002 /* NativeCompanionWorkspaceHost.swift */; };
+		DAA010150000000000000003 /* NativeCompanionWorkspaceHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA010150000000000000004 /* NativeCompanionWorkspaceHostTests.swift */; };
 		F84380010000000000000001 /* ProfileSetupRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F84380010000000000000002 /* ProfileSetupRecoveryTests.swift */; };
 		BBAA00000000000000000011 /* IdentityFilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAA00000000000000000012 /* IdentityFilePlugin.swift */; };
 		BBAA00000000000000000021 /* PhotoLibrarySaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAA00000000000000000022 /* PhotoLibrarySaver.swift */; };
@@ -141,6 +143,8 @@
 		BC0010000000000000000004 /* BrowserAuthBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserAuthBridgeTests.swift; sourceTree = "<group>"; };
 		BC0010000000000000000002 /* BuzzBrowserAuthBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuzzBrowserAuthBridge.swift; sourceTree = "<group>"; };
 		DAAC00000000000000000006 /* HomeScreenShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreenShortcutsTests.swift; sourceTree = "<group>"; };
+		DAA010150000000000000002 /* NativeCompanionWorkspaceHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCompanionWorkspaceHost.swift; sourceTree = "<group>"; };
+		DAA010150000000000000004 /* NativeCompanionWorkspaceHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCompanionWorkspaceHostTests.swift; sourceTree = "<group>"; };
 		F84380010000000000000002 /* ProfileSetupRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSetupRecoveryTests.swift; sourceTree = "<group>"; };
 		BBAA00000000000000000012 /* IdentityFilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityFilePlugin.swift; sourceTree = "<group>"; };
 		BBAA00000000000000000022 /* PhotoLibrarySaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibrarySaver.swift; sourceTree = "<group>"; };
@@ -288,6 +292,7 @@
                 A96450000000000000000002 /* DeviceTranscriptionStorageTests.swift */,
 				BC0010000000000000000004 /* BrowserAuthBridgeTests.swift */,
 				DAAC00000000000000000006 /* HomeScreenShortcutsTests.swift */,
+				DAA010150000000000000004 /* NativeCompanionWorkspaceHostTests.swift */,
 				F84380010000000000000002 /* ProfileSetupRecoveryTests.swift */,
 				AB1200132F40400100A17E01 /* NativeMessageImageLoaderTests.swift */,
 				AB1200132F40400100A17E09 /* IdentityFilePluginTests.swift */,
@@ -375,6 +380,7 @@
 				DAAB12340000000000000002 /* NativeHomeTabs.swift */,
 				DAAB92170000000000000002 /* NativeActivityFilters.swift */,
 				DAAC00000000000000000002 /* HomeScreenShortcuts.swift */,
+				DAA010150000000000000002 /* NativeCompanionWorkspaceHost.swift */,
 				DAAC00000000000000000004 /* ShortcutLink.swift */,
 				5AAE00000000000000000002 /* ShareSuggestions.swift */,
 				DAAD00000000000000000002 /* QuickSend.swift */,
@@ -706,6 +712,7 @@
                 A96450000000000000000001 /* DeviceTranscriptionStorageTests.swift in Sources */,
 				BC0010000000000000000003 /* BrowserAuthBridgeTests.swift in Sources */,
 				DAAC00000000000000000005 /* HomeScreenShortcutsTests.swift in Sources */,
+				DAA010150000000000000003 /* NativeCompanionWorkspaceHostTests.swift in Sources */,
 				F84380010000000000000001 /* ProfileSetupRecoveryTests.swift in Sources */,
 				AB1200032F40400100A17E01 /* NativeMessageImageLoaderTests.swift in Sources */,
 				AB1200032F40400100A17E09 /* IdentityFilePluginTests.swift in Sources */,
@@ -741,6 +748,7 @@
 				DAAB12340000000000000001 /* NativeHomeTabs.swift in Sources */,
 				DAAB92170000000000000001 /* NativeActivityFilters.swift in Sources */,
 				DAAC00000000000000000001 /* HomeScreenShortcuts.swift in Sources */,
+				DAA010150000000000000001 /* NativeCompanionWorkspaceHost.swift in Sources */,
 				DAAC00000000000000000003 /* ShortcutLink.swift in Sources */,
 				5AAE00000000000000000001 /* ShareSuggestions.swift in Sources */,
 				DAAD00000000000000000001 /* QuickSend.swift in Sources */,
