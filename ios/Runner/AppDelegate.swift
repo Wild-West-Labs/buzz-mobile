@@ -76,6 +76,7 @@ import os.log
   private var dataSaverPlugin: DataSaverPlugin?
   private var workspaceShakeChannel: FlutterMethodChannel?
   private var workspaceShakeEnabled = false
+  private var nativeCompanionWorkspaceCoordinator: NativeCompanionWorkspaceCoordinator?
   private weak var activeFlutterViewController: BuzzFlutterViewController?
 
   override func application(
@@ -134,8 +135,11 @@ import os.log
     workspaceShakeChannel?.setMethodCallHandler(nil)
     workspaceShakeChannel = nil
     workspaceShakeEnabled = false
+    nativeCompanionWorkspaceCoordinator?.dispose()
+    nativeCompanionWorkspaceCoordinator = nil
     activeFlutterViewController?.shakeDetectionEnabled = false
     activeFlutterViewController?.onShakeDetected = nil
+    activeFlutterViewController?.canSwapViaShake = nil
     activeFlutterViewController = nil
     communityKeyboardChannel = nil
     hostedHpkeChannel = nil
@@ -164,6 +168,9 @@ import os.log
     _ = controller.loadDefaultSplashScreenView()
     activeFlutterViewController = controller
     controller.shakeDetectionEnabled = workspaceShakeEnabled
+    controller.canSwapViaShake = { [weak self] in
+      self?.nativeCompanionWorkspaceCoordinator?.allowsShakeSwap ?? true
+    }
     controller.onShakeDetected = { [weak self] in
       self?.workspaceShakeChannel?.invokeMethod("onShake", arguments: nil)
     }
@@ -257,6 +264,17 @@ import os.log
       self?.workspaceShakeEnabled = enabled
       self?.activeFlutterViewController?.shakeDetectionEnabled = enabled
       result(nil)
+    }
+    if let registrar = engine.registrar(forPlugin: "BuzzNativeCompanionWorkspace") {
+      let coordinator = NativeCompanionWorkspaceCoordinator(
+        messenger: messenger,
+        parentProvider: { [weak self] in self?.activeFlutterViewController }
+      )
+      nativeCompanionWorkspaceCoordinator = coordinator
+      registrar.register(
+        coordinator.makePlatformViewFactory(),
+        withId: NativeCompanionWorkspaceCoordinator.viewType
+      )
     }
     if let registrar = engine.registrar(forPlugin: "BuzzIosNavigationBar") {
       registrar.register(ProfileGlobeFactory(messenger: messenger), withId: "buzz/profile_globe")

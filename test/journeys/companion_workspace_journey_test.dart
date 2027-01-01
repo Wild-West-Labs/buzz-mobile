@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:buzz/features/companion_workspace/companion_workspace_config.dart';
+import 'package:buzz/features/companion_workspace/companion_workspace_native_view.dart';
 import 'package:buzz/features/companion_workspace/companion_workspace_shake.dart';
 import 'package:buzz/features/companion_workspace/companion_workspace_shell.dart';
 import 'package:buzz/features/companion_workspace/companion_workspace_state.dart';
@@ -36,6 +37,32 @@ class _FakeShakeSource implements WorkspaceShakeSource {
 
 class _FakeCallFlag {
   bool active = false;
+}
+
+class _FakeNativeBridge implements CompanionWorkspaceNativeBridge {
+  final _returnController = StreamController<void>.broadcast();
+  final visibilityCalls = <bool>[];
+  int resetCalls = 0;
+
+  void requestReturnToBuzz() => _returnController.add(null);
+
+  @override
+  Stream<void> get returnToBuzzRequests => _returnController.stream;
+
+  @override
+  Future<void> setVisible(bool visible) async {
+    visibilityCalls.add(visible);
+  }
+
+  @override
+  Future<void> resetSession() async {
+    resetCalls += 1;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_returnController.close());
+  }
 }
 
 const _generalId = '11111111-1111-4111-8111-111111111111';
@@ -299,9 +326,144 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('companion-workspace-back-to-buzz')),
       );
-      await app.settle(const Duration(milliseconds: 500));
+      await app.settle(const Duration(seconds: 1));
       expect(app.sees('Stub web workspace:'), isFalse);
       await app.quit();
+    },
+  );
+
+  testWidgets(
+    'native workspace mode hosts platform view, syncs visibility, preserves state across swaps, and responds to Buzz notifications',
+    (tester) async {
+      final nativeBridge = _FakeNativeBridge();
+      addTearDown(nativeBridge.dispose);
+      final fakeShake = _FakeShakeSource();
+      addTearDown(fakeShake.dispose);
+      final nativeConfig = CompanionWorkspaceConfig.fromValues(
+        mode: 'native',
+        name: 'Native Ops',
+      );
+      var mountedBuilds = 0;
+      var currentTime = DateTime.utc(2026, 1, 1, 14, 0, 0);
+
+      await withClock(Clock(() => currentTime), () async {
+        final app = await AppJourney.start(
+          tester,
+          channels: {_generalId: 'general', _alertsId: 'alerts'},
+          overrides: [
+            activeCommunityProvider.overrideWith((_) async => null),
+            companionWorkspaceConfigProvider.overrideWithValue(nativeConfig),
+            companionWorkspaceNativeBridgeProvider.overrideWithValue(
+              nativeBridge,
+            ),
+            companionWorkspaceShakeSourceProvider.overrideWithValue(fakeShake),
+            companionWorkspaceNativeViewBuilderProvider.overrideWithValue((
+              context,
+              config,
+              onReturnToBuzz,
+            ) {
+              mountedBuilds += 1;
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Native host surface: ${config.nativeViewType}'),
+                    TextButton(
+                      onPressed: onReturnToBuzz,
+                      child: const Text('Native close'),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        );
+
+        app.teammatePosts(_generalId, 'Native companion check-in');
+        await app.settle(const Duration(milliseconds: 500));
+
+        await app.openTab('Messages');
+        await app.tapText('general');
+        app.expectSees(['Native companion check-in']);
+        await app.back();
+
+        // Open native companion workspace from Buzz's existing Community menu.
+        await tester.tap(find.byTooltip('Community menu').hitTestable());
+        await app.settle(const Duration(seconds: 1));
+        await app.tapText('Native Ops');
+
+        // Native mode omits the redundant Flutter wrapper header so the hosted
+        // native surface owns its safe areas and native return control.
+        app.expectSees([
+          'Native host surface: $defaultNativeCompanionWorkspaceViewType',
+          'Native close',
+        ]);
+        expect(app.sees('Native workspace'), isFalse);
+        expect(
+          find.byKey(const ValueKey('companion-workspace-back-to-buzz')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('companion-workspace-options')),
+          findsNothing,
+        );
+        expect(nativeBridge.visibilityCalls, contains(true));
+        expect(mountedBuilds, greaterThan(0));
+
+        // Return to Buzz via the native surface's own accessible return action.
+        await app.tapText('Native close');
+        expect(app.sees('Native host surface:'), isFalse);
+        expect(nativeBridge.visibilityCalls.last, isFalse);
+
+        // Open #general in Buzz, then swap back to Native Ops via shake.
+        await app.tapText('general');
+        app.expectSees(['Native companion check-in']);
+        currentTime = currentTime.add(const Duration(seconds: 2));
+        fakeShake.emitShake();
+        await app.settle(const Duration(milliseconds: 500));
+        app.expectSees([
+          'Native host surface: $defaultNativeCompanionWorkspaceViewType',
+        ]);
+        expect(nativeBridge.visibilityCalls.last, isTrue);
+
+        // Also verify returning to Buzz via the native MethodChannel bridge.
+        nativeBridge.requestReturnToBuzz();
+        await app.settle(const Duration(milliseconds: 500));
+        expect(app.sees('Native host surface:'), isFalse);
+        expect(nativeBridge.visibilityCalls.last, isFalse);
+        app.expectSees(['Native companion check-in']);
+
+        // Swap back into Native Ops via shake, then deliver a Buzz push
+        // notification while Native Ops is active.
+        currentTime = currentTime.add(const Duration(seconds: 2));
+        fakeShake.emitShake();
+        await app.settle(const Duration(milliseconds: 500));
+        app.expectSees([
+          'Native host surface: $defaultNativeCompanionWorkspaceViewType',
+        ]);
+        expect(nativeBridge.visibilityCalls.last, isTrue);
+        final root = app.teammatePosts(_alertsId, 'Native swap alert root');
+        final reply = app.teammatePosts(
+          _alertsId,
+          'Native swap alert reply',
+          replyTo: root,
+          mentionsMe: true,
+        );
+        await app.settle(const Duration(milliseconds: 300));
+        pendingPushNotificationLink.value = MessageDeepLink(
+          channelId: _alertsId,
+          messageId: reply.id,
+          threadRootId: root.id,
+        );
+        await app.settle(const Duration(seconds: 2));
+
+        expect(app.sees('Native host surface:'), isFalse);
+        expect(nativeBridge.visibilityCalls.last, isFalse);
+        app.expectSees(['Native swap alert reply']);
+
+        pendingPushNotificationLink.value = null;
+        await app.quit();
+      });
     },
   );
 }

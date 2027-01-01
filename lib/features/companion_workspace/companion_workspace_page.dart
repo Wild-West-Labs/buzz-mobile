@@ -13,13 +13,16 @@ import '../../shared/theme/theme_extensions.dart';
 import '../../shared/widgets/buzz_switch.dart';
 import 'companion_workspace_config.dart';
 import 'companion_workspace_fixture_view.dart';
+import 'companion_workspace_native_view.dart';
 import 'companion_workspace_state.dart';
 import 'companion_workspace_web_view.dart';
 
 /// Full-screen companion workspace hosted alongside Buzz.
 ///
-/// Owns its own nested [Navigator] so sub-pages stay mounted across swaps,
-/// and provides an accessible top-bar action to return to Buzz at any time.
+/// Owns its own nested [Navigator] so sub-pages stay mounted across swaps.
+/// Web and fixture modes render a top-bar return action; native mode renders
+/// edge-to-edge without a wrapper header so the linked native host owns its
+/// safe areas, native navigation, and accessible return control.
 class CompanionWorkspacePage extends HookConsumerWidget {
   const CompanionWorkspacePage({
     required this.navigatorKey,
@@ -38,7 +41,15 @@ class CompanionWorkspacePage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(companionWorkspaceConfigProvider);
     final webBuilder = ref.watch(companionWorkspaceWebViewBuilderProvider);
+    final nativeBuilder = ref.watch(
+      companionWorkspaceNativeViewBuilderProvider,
+    );
     useListenable(webControls);
+
+    void returnToBuzzWithHaptic() {
+      unawaited(HapticFeedback.selectionClick());
+      onReturnToBuzz();
+    }
 
     void openWorkspaceOptions(BuildContext navContext) {
       unawaited(
@@ -64,38 +75,49 @@ class CompanionWorkspacePage extends HookConsumerWidget {
             canPop: false,
             child: Scaffold(
               backgroundColor: routeContext.colors.surface,
-              body: Column(
-                children: [
-                  _WorkspaceTopBar(
-                    config: config,
-                    webControls: webControls,
-                    onReturnToBuzz: () {
-                      unawaited(HapticFeedback.selectionClick());
-                      onReturnToBuzz();
-                    },
-                    onOpenOptions: () => openWorkspaceOptions(routeContext),
-                  ),
-                  if (config.isLive && webControls.loading)
-                    LinearProgressIndicator(
-                      value:
-                          webControls.progress > 0 && webControls.progress < 1
-                          ? webControls.progress
-                          : null,
-                      minHeight: 2,
+              resizeToAvoidBottomInset: !config.isNative,
+              body: config.isNative
+                  ? nativeBuilder(routeContext, config, returnToBuzzWithHaptic)
+                  : Column(
+                      children: [
+                        _WorkspaceTopBar(
+                          config: config,
+                          webControls: webControls,
+                          onReturnToBuzz: returnToBuzzWithHaptic,
+                          onOpenOptions: () =>
+                              openWorkspaceOptions(routeContext),
+                        ),
+                        if (config.isLive && webControls.loading)
+                          LinearProgressIndicator(
+                            value:
+                                webControls.progress > 0 &&
+                                    webControls.progress < 1
+                                ? webControls.progress
+                                : null,
+                            minHeight: 2,
+                          ),
+                        Expanded(
+                          child: switch (config.mode) {
+                            CompanionWorkspaceMode.fixture =>
+                              CompanionWorkspaceFixtureView(
+                                workspaceName: config.name,
+                                onReturnToBuzz: returnToBuzzWithHaptic,
+                              ),
+                            CompanionWorkspaceMode.native => nativeBuilder(
+                              routeContext,
+                              config,
+                              returnToBuzzWithHaptic,
+                            ),
+                            CompanionWorkspaceMode.live ||
+                            CompanionWorkspaceMode.disabled => webBuilder(
+                              routeContext,
+                              config,
+                              webControls,
+                            ),
+                          },
+                        ),
+                      ],
                     ),
-                  Expanded(
-                    child: config.isFixture
-                        ? CompanionWorkspaceFixtureView(
-                            workspaceName: config.name,
-                            onReturnToBuzz: () {
-                              unawaited(HapticFeedback.selectionClick());
-                              onReturnToBuzz();
-                            },
-                          )
-                        : webBuilder(routeContext, config, webControls),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
