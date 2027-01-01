@@ -112,6 +112,7 @@ final class BuzzRootController: UIViewController {
 class BuzzFlutterViewController: FlutterViewController {
   private var scannerHidesStatusBar = false
   var shakeDetectionEnabled = false
+  var canSwapViaShake: (() -> Bool)?
   var onShakeDetected: (() -> Void)?
 
   override var prefersStatusBarHidden: Bool {
@@ -126,6 +127,8 @@ class BuzzFlutterViewController: FlutterViewController {
     super.motionEnded(motion, with: event)
     guard motion == .motionShake,
       shakeDetectionEnabled,
+      presentedViewController == nil,
+      canSwapViaShake?() ?? true,
       !Self.hasEditableFirstResponder(in: viewIfLoaded?.window)
     else { return }
     onShakeDetected?()

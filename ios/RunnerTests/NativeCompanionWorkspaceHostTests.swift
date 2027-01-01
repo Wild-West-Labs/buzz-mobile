@@ -82,9 +82,16 @@ final class NativeCompanionWorkspaceHostTests: XCTestCase {
 
     messenger.invoke("setVisible", arguments: true) { _ in }
     XCTAssertEqual(provider.visibilityEvents, [true])
+    XCTAssertTrue(coordinator.allowsShakeSwap)
+
+    provider.allowShake = false
+    XCTAssertFalse(coordinator.allowsShakeSwap)
 
     messenger.invoke("setVisible", arguments: false) { _ in }
     XCTAssertEqual(provider.visibilityEvents, [true, false])
+    // Offstage native workspace never blocks Buzz's own shake-to-swap.
+    XCTAssertTrue(coordinator.allowsShakeSwap)
+    provider.allowShake = true
 
     provider.lastReturnHandler?()
     XCTAssertEqual(messenger.sentMethods, ["returnToBuzz"])
@@ -116,6 +123,7 @@ private final class StubNativeCompanionWorkspaceProvider: NativeCompanionWorkspa
   private(set) var visibilityEvents: [Bool] = []
   private(set) var resetCount = 0
   private(set) var lastReturnHandler: (@MainActor () -> Void)?
+  var allowShake = true
 
   func makeViewController(
     arguments: [String: Any],
@@ -128,6 +136,10 @@ private final class StubNativeCompanionWorkspaceProvider: NativeCompanionWorkspa
 
   func setVisible(_ visible: Bool, for viewController: UIViewController) {
     visibilityEvents.append(visible)
+  }
+
+  func canSwapViaShake(for viewController: UIViewController) -> Bool {
+    allowShake
   }
 
   func resetSession() {

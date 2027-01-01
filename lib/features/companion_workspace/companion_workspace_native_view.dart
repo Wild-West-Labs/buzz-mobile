@@ -129,38 +129,40 @@ class CompanionWorkspaceNativeView extends StatelessWidget {
       );
     }
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Grid.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              BuzzIcons.workspace,
-              size: 40,
-              color: context.colors.onSurfaceVariant,
-            ),
-            const SizedBox(height: Grid.sm),
-            Text(
-              '${config.name} native host unavailable',
-              style: context.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: Grid.xs),
-            Text(
-              'This platform does not have a native companion workspace linked.',
-              style: context.textTheme.bodyMedium?.copyWith(
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Grid.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                BuzzIcons.workspace,
+                size: 40,
                 color: context.colors.onSurfaceVariant,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: Grid.md),
-            FilledButton.tonalIcon(
-              onPressed: onReturnToBuzz,
-              icon: const Icon(BuzzIcons.chevronLeft, size: 18),
-              label: const Text('Back to Buzz'),
-            ),
-          ],
+              const SizedBox(height: Grid.sm),
+              Text(
+                '${config.name} native host unavailable',
+                style: context.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: Grid.xs),
+              Text(
+                'This platform does not have a native companion workspace linked.',
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: Grid.md),
+              FilledButton.tonalIcon(
+                onPressed: onReturnToBuzz,
+                icon: const Icon(BuzzIcons.chevronLeft, size: 18),
+                label: const Text('Back to Buzz'),
+              ),
+            ],
+          ),
         ),
       ),
     );

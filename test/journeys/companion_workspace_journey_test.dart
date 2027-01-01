@@ -392,18 +392,26 @@ void main() {
         await app.settle(const Duration(seconds: 1));
         await app.tapText('Native Ops');
 
+        // Native mode omits the redundant Flutter wrapper header so the hosted
+        // native surface owns its safe areas and native return control.
         app.expectSees([
-          'Native Ops',
-          'Native workspace',
           'Native host surface: $defaultNativeCompanionWorkspaceViewType',
-          'Back to Buzz',
+          'Native close',
         ]);
+        expect(app.sees('Native workspace'), isFalse);
+        expect(
+          find.byKey(const ValueKey('companion-workspace-back-to-buzz')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('companion-workspace-options')),
+          findsNothing,
+        );
         expect(nativeBridge.visibilityCalls, contains(true));
         expect(mountedBuilds, greaterThan(0));
 
-        // Return to Buzz via native bridge callback.
-        nativeBridge.requestReturnToBuzz();
-        await app.settle(const Duration(milliseconds: 500));
+        // Return to Buzz via the native surface's own accessible return action.
+        await app.tapText('Native close');
         expect(app.sees('Native host surface:'), isFalse);
         expect(nativeBridge.visibilityCalls.last, isFalse);
 
@@ -414,12 +422,26 @@ void main() {
         fakeShake.emitShake();
         await app.settle(const Duration(milliseconds: 500));
         app.expectSees([
-          'Native Ops',
           'Native host surface: $defaultNativeCompanionWorkspaceViewType',
         ]);
         expect(nativeBridge.visibilityCalls.last, isTrue);
 
-        // Deliver a Buzz push notification while Native Ops is active.
+        // Also verify returning to Buzz via the native MethodChannel bridge.
+        nativeBridge.requestReturnToBuzz();
+        await app.settle(const Duration(milliseconds: 500));
+        expect(app.sees('Native host surface:'), isFalse);
+        expect(nativeBridge.visibilityCalls.last, isFalse);
+        app.expectSees(['Native companion check-in']);
+
+        // Swap back into Native Ops via shake, then deliver a Buzz push
+        // notification while Native Ops is active.
+        currentTime = currentTime.add(const Duration(seconds: 2));
+        fakeShake.emitShake();
+        await app.settle(const Duration(milliseconds: 500));
+        app.expectSees([
+          'Native host surface: $defaultNativeCompanionWorkspaceViewType',
+        ]);
+        expect(nativeBridge.visibilityCalls.last, isTrue);
         final root = app.teammatePosts(_alertsId, 'Native swap alert root');
         final reply = app.teammatePosts(
           _alertsId,

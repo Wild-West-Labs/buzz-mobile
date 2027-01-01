@@ -139,6 +139,7 @@ import os.log
     nativeCompanionWorkspaceCoordinator = nil
     activeFlutterViewController?.shakeDetectionEnabled = false
     activeFlutterViewController?.onShakeDetected = nil
+    activeFlutterViewController?.canSwapViaShake = nil
     activeFlutterViewController = nil
     communityKeyboardChannel = nil
     hostedHpkeChannel = nil
@@ -167,6 +168,9 @@ import os.log
     _ = controller.loadDefaultSplashScreenView()
     activeFlutterViewController = controller
     controller.shakeDetectionEnabled = workspaceShakeEnabled
+    controller.canSwapViaShake = { [weak self] in
+      self?.nativeCompanionWorkspaceCoordinator?.allowsShakeSwap ?? true
+    }
     controller.onShakeDetected = { [weak self] in
       self?.workspaceShakeChannel?.invokeMethod("onShake", arguments: nil)
     }

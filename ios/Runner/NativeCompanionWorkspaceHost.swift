@@ -20,7 +20,13 @@ protocol NativeCompanionWorkspaceProvider: AnyObject {
 
   func setVisible(_ visible: Bool, for viewController: UIViewController)
 
+  func canSwapViaShake(for viewController: UIViewController) -> Bool
+
   func resetSession()
+}
+
+extension NativeCompanionWorkspaceProvider {
+  func canSwapViaShake(for viewController: UIViewController) -> Bool { true }
 }
 
 #if canImport(CompanionWorkspaceNativePlugin)
@@ -38,6 +44,10 @@ private final class LinkedCompanionWorkspaceProvider: NativeCompanionWorkspacePr
 
   func setVisible(_ visible: Bool, for viewController: UIViewController) {
     CompanionWorkspaceNativeHost.setVisible(visible, viewController: viewController)
+  }
+
+  func canSwapViaShake(for viewController: UIViewController) -> Bool {
+    CompanionWorkspaceNativeHost.canSwapViaShake(viewController: viewController)
   }
 
   func resetSession() {
@@ -125,6 +135,16 @@ final class NativeCompanionWorkspaceCoordinator {
 
   func requestReturnToBuzz() {
     channel.invokeMethod("returnToBuzz", arguments: nil)
+  }
+
+  var allowsShakeSwap: Bool {
+    guard isVisible else { return true }
+    for container in containers.allObjects {
+      if !container.allowsShakeSwap {
+        return false
+      }
+    }
+    return true
   }
 
   func makeContainer(frame: CGRect, arguments: [String: Any]) -> NativeCompanionWorkspaceContainerView {
@@ -268,6 +288,12 @@ final class NativeCompanionWorkspaceContainerView: UIView {
     lastVisibility = visible
     guard let hostedController else { return }
     hostedProvider?.setVisible(visible, for: hostedController)
+  }
+
+  var allowsShakeSwap: Bool {
+    guard let hostedController else { return true }
+    if hostedController.presentedViewController != nil { return false }
+    return hostedProvider?.canSwapViaShake(for: hostedController) ?? true
   }
 
   func resetHostedController() {
