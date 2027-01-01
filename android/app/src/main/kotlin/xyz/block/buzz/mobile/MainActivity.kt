@@ -149,6 +149,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var identityFilePlugin: IdentityFilePlugin? = null
     private var browserAuthPlugin: BrowserAuthPlugin? = null
     private var pushNotificationOpenPlugin: PushNotificationOpenPlugin? = null
+    private var workspaceShakePlugin: WorkspaceShakePlugin? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -177,6 +178,7 @@ class MainActivity : FlutterFragmentActivity() {
         dataSaverPlugin = DataSaverPlugin(this, flutterEngine.dartExecutor.binaryMessenger)
         pushNotificationOpenPlugin = PushNotificationOpenPlugin(this, flutterEngine.dartExecutor.binaryMessenger)
             .also { it.onLaunch(intent) }
+        workspaceShakePlugin = WorkspaceShakePlugin(this, flutterEngine.dartExecutor.binaryMessenger)
 
         huddleMediaPlugin = HuddleMediaPlugin(
             this,
@@ -242,12 +244,14 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onPause() {
         browserAuthPlugin?.onPause()
+        workspaceShakePlugin?.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         browserAuthPlugin?.onResume()
+        workspaceShakePlugin?.onResume()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -272,6 +276,8 @@ class MainActivity : FlutterFragmentActivity() {
         browserAuthPlugin = null
         pushNotificationOpenPlugin?.dispose()
         pushNotificationOpenPlugin = null
+        workspaceShakePlugin?.dispose()
+        workspaceShakePlugin = null
         identityFilePlugin?.dispose()
         identityFilePlugin = null
         hostedHpkePlugin?.dispose()

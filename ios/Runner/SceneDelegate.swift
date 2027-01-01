@@ -107,9 +107,12 @@ final class BuzzRootController: UIViewController {
   }
 }
 
-/// Owns scanner visibility without replacing Flutter's normal status-bar policy.
+/// Owns scanner visibility and shake-to-swap forwarding without replacing
+/// Flutter's normal status-bar or Shake-to-Undo policy.
 class BuzzFlutterViewController: FlutterViewController {
   private var scannerHidesStatusBar = false
+  var shakeDetectionEnabled = false
+  var onShakeDetected: (() -> Void)?
 
   override var prefersStatusBarHidden: Bool {
     scannerHidesStatusBar || super.prefersStatusBarHidden
@@ -117,6 +120,29 @@ class BuzzFlutterViewController: FlutterViewController {
 
   override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation {
     UIAccessibility.isReduceMotionEnabled ? .none : .fade
+  }
+
+  override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+    super.motionEnded(motion, with: event)
+    guard motion == .motionShake,
+      shakeDetectionEnabled,
+      !Self.hasEditableFirstResponder(in: viewIfLoaded?.window)
+    else { return }
+    onShakeDetected?()
+  }
+
+  private static func hasEditableFirstResponder(in window: UIWindow?) -> Bool {
+    guard let window else { return false }
+    guard let responder = findFirstResponder(in: window) else { return false }
+    return responder is UITextInput || responder is UITextField || responder is UITextView
+  }
+
+  private static func findFirstResponder(in view: UIView) -> UIResponder? {
+    if view.isFirstResponder { return view }
+    for subview in view.subviews {
+      if let found = findFirstResponder(in: subview) { return found }
+    }
+    return nil
   }
 
   func setScannerStatusBarHidden(_ hidden: Bool) {

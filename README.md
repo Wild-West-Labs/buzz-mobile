@@ -97,6 +97,13 @@ however long the instructions are.
 The parser is `lib/shared/deeplink/agent_creation_link.dart`; the card reader
 is `lib/features/agents/agent_creation_draft.dart`.
 
+## Companion workspace
+
+An optional companion workspace can be configured at build time alongside Buzz
+using `--dart-define` (either an offline fixture or an HTTPS web workspace),
+accessed from the existing community menu and via configurable shake-to-swap.
+See [docs/companion-workspace.md](docs/companion-workspace.md).
+
 ## Hosted relay authentication
 
 `--dart-define=BUZZ_HOSTED_RELAY_AUTH=true` enables Builderlab relay assertions

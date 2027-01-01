@@ -74,6 +74,9 @@ import os.log
   private var deviceTranscriptionPlugin: DeviceTranscriptionPlugin?
   private var huddleMediaPlugin: HuddleMediaPlugin?
   private var dataSaverPlugin: DataSaverPlugin?
+  private var workspaceShakeChannel: FlutterMethodChannel?
+  private var workspaceShakeEnabled = false
+  private weak var activeFlutterViewController: BuzzFlutterViewController?
 
   override func application(
     _ application: UIApplication,
@@ -128,6 +131,12 @@ import os.log
     deviceTranscriptionPlugin = nil
     huddleMediaPlugin = nil
     dataSaverPlugin = nil
+    workspaceShakeChannel?.setMethodCallHandler(nil)
+    workspaceShakeChannel = nil
+    workspaceShakeEnabled = false
+    activeFlutterViewController?.shakeDetectionEnabled = false
+    activeFlutterViewController?.onShakeDetected = nil
+    activeFlutterViewController = nil
     communityKeyboardChannel = nil
     hostedHpkeChannel = nil
     mediaUploadChannel = nil
@@ -153,6 +162,11 @@ import os.log
     // A controller made with an engine shows black until the first frame;
     // the launch screen covers that gap, as the storyboard's controller did.
     _ = controller.loadDefaultSplashScreenView()
+    activeFlutterViewController = controller
+    controller.shakeDetectionEnabled = workspaceShakeEnabled
+    controller.onShakeDetected = { [weak self] in
+      self?.workspaceShakeChannel?.invokeMethod("onShake", arguments: nil)
+    }
     attachCoordinators(to: controller, messenger: engine.binaryMessenger)
     return controller
   }
@@ -230,6 +244,20 @@ import os.log
     deviceTranscriptionPlugin = DeviceTranscriptionPlugin(messenger: messenger)
     huddleMediaPlugin = HuddleMediaPlugin(messenger: messenger)
     dataSaverPlugin = DataSaverPlugin(messenger: messenger)
+    workspaceShakeChannel = FlutterMethodChannel(
+      name: "buzz/workspace_shake",
+      binaryMessenger: messenger
+    )
+    workspaceShakeChannel?.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "setEnabled" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let enabled = call.arguments as? Bool ?? false
+      self?.workspaceShakeEnabled = enabled
+      self?.activeFlutterViewController?.shakeDetectionEnabled = enabled
+      result(nil)
+    }
     if let registrar = engine.registrar(forPlugin: "BuzzIosNavigationBar") {
       registrar.register(ProfileGlobeFactory(messenger: messenger), withId: "buzz/profile_globe")
       registrar.register(ProfileFrameFactory(messenger: messenger), withId: "buzz/profile_frame")
